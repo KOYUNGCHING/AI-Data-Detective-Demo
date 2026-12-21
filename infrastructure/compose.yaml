@@ -1,0 +1,122 @@
+# 一行啟動（在專案根目錄）：
+#   docker compose -f infrastructure/compose.yaml up --build        → http://localhost:8080
+# 資料：預設共用本機的 data/storage（看得到你在本機建立的資料集、實驗）。
+#   要用 Docker 自己一份乾淨的資料：ADD_DATA_PATH=add-data docker compose -f infrastructure/compose.yaml up --build
+# 語言模型：讀 backend/.env（金鑰只在執行時傳入容器，不會打包進映像檔）。
+# 注意：不要同時開 Docker 版和本機版（./dev.sh），兩邊會寫同一個資料庫。
+# 背景工作（Phase 3）：api 只把訓練／AutoML／SHAP／流程排進 Redis，由 worker-ml、worker-xai 執行。
+#   想多開幾個訓練 worker：docker compose -f infrastructure/compose.yaml up --scale worker-ml=2
+#   redis 不對外開連接埠，不會跟本機其他服務搶 6379。
+services:
+  api:
+    build:
+      context: ../backend
+      dockerfile: ../infrastructure/docker/api.Dockerfile
+    env_file:
+      - path: ../backend/.env      # ADD_LLM_PROVIDER / ADD_LLM_API_KEY / ADD_LLM_MODEL …（沒有這個檔也能啟動）
+        required: false
+    environment:                   # 這些是容器專用的設定，會蓋過 .env 裡同名的值
+      ADD_DATA_DIR: /data
+      ADD_CORS_ORIGINS: http://localhost:8080
+      ADD_SANDBOX_MODE: remote
+      ADD_SANDBOX_URL: http://sandbox-runner:8100
+      ADD_QUEUE_BACKEND: rq
+      ADD_REDIS_URL: redis://redis:6379/0
+      # .env 裡若是 127.0.0.1 / localhost（例如本機的 Ollama），在容器裡改連主機
+      ADD_LLM_DOCKER_HOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 預設 ../data/storage（共用本機資料）；ADD_DATA_PATH=add-data 時改用下方的 Docker volume（乾淨資料）
+      - ${ADD_DATA_PATH:-../data/storage}:/data
+    networks: [default, sandbox]
+    ports:
+      - "8000:8000"
+    depends_on:
+      - sandbox-runner
+      - redis
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]   # queued jobs survive a redis restart
+    volumes:
+      - add-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker-ml:                     # 訓練、AutoML、流程重跑
+    build:
+      context: ../backend
+      dockerfile: ../infrastructure/docker/api.Dockerfile
+    command: ["python", "-m", "app.workers.worker", "ml", "default"]
+    environment: &worker-env
+      ADD_DATA_DIR: /data
+      ADD_QUEUE_BACKEND: rq
+      ADD_REDIS_URL: redis://redis:6379/0
+      ADD_SANDBOX_MODE: remote
+      ADD_SANDBOX_URL: http://sandbox-runner:8100
+    volumes:
+      - ${ADD_DATA_PATH:-../data/storage}:/data
+    depends_on:
+      - redis
+      - api                      # api runs the database migrations first
+      - sandbox-runner
+    networks: [default, sandbox]
+    stop_grace_period: 2m        # SIGTERM → finish the current job, then exit
+    mem_limit: 6g
+
+  worker-xai:                    # SHAP 解釋
+    build:
+      context: ../backend
+      dockerfile: ../infrastructure/docker/api.Dockerfile
+    command: ["python", "-m", "app.workers.worker", "xai"]
+    environment: *worker-env
+    volumes:
+      - ${ADD_DATA_PATH:-../data/storage}:/data
+    depends_on:
+      - redis
+      - api
+    stop_grace_period: 2m
+    mem_limit: 4g
+
+  sandbox-runner:
+    build:
+      context: ../backend
+      dockerfile: ../infrastructure/docker/sandbox-runner.Dockerfile
+    networks: [sandbox]          # internal network only: no internet egress
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 6g
+    cpus: 2
+    environment:
+      TMPDIR: /tmp
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+networks:
+  sandbox:
+    internal: true
+
+volumes:
+  add-data:
+  add-redis:

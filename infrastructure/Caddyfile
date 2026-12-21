@@ -1,0 +1,9 @@
+# SITE_ADDRESS 來自 deploy.env：
+#   1-2-3-4.sslip.io   → 自動申請 HTTPS 憑證（把 1-2-3-4 換成主機 IP，點換成橫線）
+#   http://1.2.3.4     → 只用 HTTP（不建議：登入資料不加密）
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy frontend:80 {
+		flush_interval -1
+	}
+}

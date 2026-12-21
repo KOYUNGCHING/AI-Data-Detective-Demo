@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+
+@theme {
+  /* Theme A — dusk mauve (dark). Light theme B overrides these below. Values: docs/decisions/0012-themes.md */
+  --color-ink: #1f1d24;
+  --color-panel: #28252e;
+  --color-raised: #332f3a;
+  --color-line: #45404f;
+  --color-fg: #ece8ef;
+  --color-muted: #a8a1b1;
+  --color-evidence: #b8a4d8;
+  --color-evidence-soft: #b8a4d826;
+  --color-on-evidence: #221c2e;
+  --color-data: #a9bce0;
+  --color-rose: #d4a0a6;
+  --color-danger: #e0928f;
+  --color-ok: #9cc7a8;
+  --font-sans: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+/* Values that are not Tailwind colors (charts, overlays, select chevron). */
+:root {
+  color-scheme: dark;
+  --overlay: rgba(14, 12, 18, 0.62);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --chart-1: #a58cd3; --chart-2: #9e7027; --chart-3: #36b0aa; --chart-4: #a2597d; --chart-5: #60a2d8; --chart-6: #57894c;
+  --chart-other: #8a8496; --chart-grid: #38343f; --chart-zero: #4c4656; --chart-text: #bdb6c6; --chart-title: #ece8ef;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a1b1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Theme B — greyish Morandi purple (light). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-ink: #f3f1f4;
+  --color-panel: #ffffff;
+  --color-raised: #ece8ef;
+  --color-line: #d9d3de;
+  --color-fg: #2b2731;
+  --color-muted: #625a6b;
+  --color-evidence: #735f94;
+  --color-evidence-soft: #735f941f;
+  --color-on-evidence: #ffffff;
+  --color-data: #4a5f99;
+  --color-rose: #995560;
+  --color-danger: #ab4245;
+  --color-ok: #3a7450;
+  --overlay: rgba(43, 39, 49, 0.42);
+  --shadow: rgba(43, 39, 49, 0.18);
+  --chart-1: #7457a3; --chart-2: #bd8630; --chart-3: #009b95; --chart-4: #94436d; --chart-5: #478cc4; --chart-6: #3f7932;
+  --chart-other: #9a93a3; --chart-grid: #ebe7ee; --chart-zero: #d3ccd9; --chart-text: #4a4452; --chart-title: #2b2731;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23625a6b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html, body, #app { height: 100%; }
+body {
+  transition: background-color .2s ease, color .2s ease;
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+h2 { font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
+h3 { font-size: 0.925rem; font-weight: 600; }
+
+:focus-visible { outline: 2px solid var(--color-evidence); outline-offset: 2px; border-radius: 3px; }
+
+@layer components {
+  .panel { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 6px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .85rem; border-radius: 4px;
+    font-weight: 500; font-size: .85rem; border: 1px solid var(--color-line); background: var(--color-raised);
+    color: var(--color-fg); cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--color-muted); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--color-evidence); color: var(--color-on-evidence); border-color: var(--color-evidence); }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--color-evidence); }
+  .btn-danger { border-color: var(--color-danger); color: var(--color-danger); background: transparent; }
+  .field {
+    background: var(--color-ink); border: 1px solid var(--color-line); border-radius: 4px; padding: .38rem .6rem;
+    color: var(--color-fg); font-size: .85rem; min-width: 0;
+  }
+  .field:focus { border-color: var(--color-evidence); outline: none; }
+  /* R-05: our own chevron with a fixed gap from the right edge (native arrows sit flush against it). */
+  select.field:not([multiple]) {
+    appearance: none; -webkit-appearance: none;
+    background-image: var(--chevron); background-repeat: no-repeat; background-position: right .7rem center; background-size: 12px 12px;
+    padding-right: 2.1rem; text-overflow: ellipsis;
+  }
+  select[multiple].field option { padding: .1rem .3rem; border-radius: 2px; }
+  select[multiple].field option:checked { background: var(--color-evidence-soft) linear-gradient(0deg, var(--color-evidence-soft), var(--color-evidence-soft)); color: var(--color-evidence); }
+  .label { display: block; font-size: .78rem; color: var(--color-muted); margin-bottom: .25rem; }
+  .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--color-line); color: var(--color-muted); }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

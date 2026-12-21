@@ -1,0 +1,48 @@
+# 正式環境（Oracle Cloud 等公開主機）用的覆寫設定，搭配 compose.yaml 一起使用：
+#   ./scripts/deploy.sh        （會自動帶上這個檔和 deploy.env）
+# 跟本機 Docker 版的差別：
+#   - 前面多一個 Caddy：對外只開 80／443，有網域時自動申請 HTTPS 憑證
+#   - 一定要登入（ADD_AUTH_MODE=local）、關閉自由註冊；第一個帳號要輸入設定碼（ADD_SETUP_TOKEN）
+#   - api、frontend 不直接對外開連接埠；所有服務開機後自動啟動
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?請在 deploy.env 設定 SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+  api:
+    restart: unless-stopped
+    ports: !reset []
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      ADD_AUTH_MODE: local
+      ADD_ALLOW_SIGNUP: "0"
+      ADD_SETUP_TOKEN: ${ADD_SETUP_TOKEN:?請在 deploy.env 設定 ADD_SETUP_TOKEN}
+      ADD_CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
+
+  frontend:
+    restart: unless-stopped
+    ports: !reset []
+
+  redis:
+    restart: unless-stopped
+  worker-ml:
+    restart: unless-stopped
+  worker-xai:
+    restart: unless-stopped
+  sandbox-runner:
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

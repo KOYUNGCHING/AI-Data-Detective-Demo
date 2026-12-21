@@ -1,0 +1,8 @@
+# Keep the build context small and secret-free: the image only needs requirements.txt and app/.
+.venv/
+.env
+.env.*
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+tests/

@@ -1,0 +1,36 @@
+# secrets
+.env
+.env.*
+!.env.example
+deploy.env
+
+# runtime data
+data/storage/
+*.db
+*.joblib
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+
+# node
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.zip
+
+# private local progress notes (keep on this computer, never publish)
+docs/HANDOFF.md
+docs/specifications/AI_Data_Detective_NEXT_STEPS_SPEC.md
