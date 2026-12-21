@@ -1,4 +1,4 @@
-# AI Data Detective — Northflank Demo
+# AI Data Detective — Demo
 
 這是 **AI Data Detective** 的公開展示部署版。完整版採用 Redis、RQ workers 與獨立 Python sandbox；此 repository 為了符合 Northflank 免費 Sandbox 的資源限制，使用單一容器與 inline jobs。
 
