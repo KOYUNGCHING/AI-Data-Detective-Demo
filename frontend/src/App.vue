@@ -132,9 +132,6 @@ function switchWorkspace(e: Event) {
           {{ theme.theme === 'dark' ? '亮色' : '暗色' }}
         </button>
       </header>
-      <div v-if="demoMode" class="border-b border-evidence/30 bg-evidence-soft px-5 py-2 text-xs text-evidence">
-        公開展示版：免費主機採單程序模式並限制大型資料；任意 Python 執行已停用。完整架構保留 Redis/RQ workers 與隔離 sandbox。
-      </div>
       <div v-if="ws.error" class="border-b border-danger/40 bg-danger/10 px-5 py-2 text-sm text-danger" role="alert">{{ ws.error }}</div>
       <div v-if="!inv.modeChosen" class="flex flex-wrap items-center gap-3 border-b border-evidence/30 bg-evidence-soft px-5 py-2 text-sm">
         <span>第一次使用？<strong>引導模式</strong>會在每頁說明目的、常見錯誤與下一步；<strong>專業模式</strong>只顯示工具。兩者用同一套分析，隨時可以切換。</span>
